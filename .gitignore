@@ -1,0 +1,15 @@
+# Compiled binaries
+bin/
+
+# Profiling outputs
+*.prof
+*.pprof
+cpu.out
+mem.out
+
+# Local LLM model weights
+*.gguf
+models/
+
+# macOS clutter
+.DS_Store

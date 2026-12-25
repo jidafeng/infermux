@@ -1,0 +1,5 @@
+strategy,requests,concurrency,tenants,seed,ttft_p50_ms,ttft_p95_ms,ttft_p99_ms,tpot_p50_ms,tpot_p95_ms,throughput_rps,mean_prefix_match_ratio,worker_cache_hit_pct,success_rate_pct,shed_503_count
+round-robin,600,24,12,42,746.07,1548.93,1848.19,12.72,13.06,24.01,0.0000,54.17,100.00,0
+least-loaded,600,24,12,42,743.36,1426.67,1571.58,12.76,13.03,24.17,0.0000,53.14,100.00,0
+prefix-aware,600,24,12,42,483.30,1259.25,1465.07,12.69,12.98,28.80,0.9332,66.88,100.00,0
+prefix-aware (chaos),600,24,12,42,761.07,1520.44,1794.18,12.68,12.95,23.96,0.9334,68.38,100.00,0

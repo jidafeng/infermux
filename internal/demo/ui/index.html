@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>infermux — Prefix-Aware LLM Router</title>
+  <link rel="stylesheet" href="/ui/style.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="18" height="18" rx="5" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+          <circle cx="5.5" cy="10" r="1.6" fill="currentColor"/>
+          <circle cx="14" cy="6" r="1.6" fill="#38bdf8"/>
+          <circle cx="14" cy="14" r="1.6" fill="#2dd4bf"/>
+          <path d="M7.1 9.5L12.4 6.6M7.1 10.5L12.4 13.4" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">infermux</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">Prefix-Aware Router</span>
+        <span class="live-dot" title="Live polling"></span>
+      </div>
+
+      <nav class="seg" id="strategySeg" aria-label="Routing strategy">
+        <button data-strategy="round-robin">round-robin</button>
+        <button data-strategy="least-loaded">least-loaded</button>
+        <button data-strategy="prefix-aware">prefix-aware</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn ghost sm" id="tuningToggleBtn" onclick="toggleTuningBar()" title="Adjust α/β scoring weights, load skew guard, and cache-drift sync">
+          <span>Tuning</span>
+          <span class="mono tuning-chip" id="tuningSummary">α0.7 β0.3 · skew 4</span>
+        </button>
+        <button class="btn sm" id="resetAllBtn" onclick="resetAll()" title="Reset radix tree, worker caches, stats, chaos flags, and preset counters">
+          Reset All
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Routing Tuning Drawer -->
+    <div class="tuning-bar hidden" id="tuningBar">
+      <div class="tuning-inner" id="knobsBox">
+        <span class="tuning-label">Prefix-Aware Controls</span>
+        <div class="tuning-fields">
+          <label class="field"><span>α prefix</span><input id="alphaIn" type="number" step="0.05" min="0" max="1" value="0.70" /></label>
+          <label class="field"><span>β load</span><input id="betaIn" type="number" step="0.05" min="0" max="1" value="0.30" /></label>
+          <label class="field"><span>max skew</span><input id="skewIn" type="number" step="1" min="0" max="32" value="4" /></label>
+          <label class="field">
+            <span>drift sync</span>
+            <select id="driftSel" title="Closed-loop cache-drift detection mode">
+              <option value="auto">auto</option>
+              <option value="blackbox">blackbox</option>
+              <option value="explicit">explicit</option>
+              <option value="off">off</option>
+            </select>
+          </label>
+          <button class="btn emphasis sm" id="applyKnobsBtn">Apply</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Unified Hairline KPI Strip -->
+    <section class="kpi-strip" aria-label="Cluster telemetry">
+      <div class="kpi-cell">
+        <div class="kpi-label">Cluster Health</div>
+        <div class="kpi-value tabular" id="kpiHealth">0 / 0</div>
+        <div class="kpi-sub" id="kpiHealthSub">Active workers</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Avg TTFT · <span id="kpiStratName">prefix-aware</span></div>
+        <div class="kpi-value tabular" id="kpiTTFT">—</div>
+        <div class="kpi-sub" id="kpiMatchSub">Send a preset to measure</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">KV Cache Reuse</div>
+        <div class="kpi-value tabular" id="kpiCacheHit">—</div>
+        <div class="kpi-sub tabular" id="kpiCacheBytes">0 B reused / 0 B total</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Inflight &amp; Resilience</div>
+        <div class="kpi-value tabular" id="kpiAdmission">0 / 64</div>
+        <div class="kpi-sub tabular" id="kpiAdmissionSub">Queue 0 · Retries 0 · Drift 0</div>
+      </div>
+    </section>
+
+    <!-- Preset Workloads & Scaling Scenarios -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title-group">
+          <h2 class="panel-title">Workload Presets</h2>
+          <span class="panel-desc" id="workloadStatus">Each prefix reuses a 4 KB system prompt with a new question — try Burst or Hot-Spot Flood after adding workers.</span>
+        </div>
+      </div>
+
+      <div class="preset-rows">
+        <div class="preset-group">
+          <div class="group-label">Single Request · 4 KB System Prompt</div>
+          <div class="preset-grid singles">
+            <button class="preset-btn" onclick="sendPrefix('A')">
+              <div class="preset-top"><span>Prefix A</span><span class="mono preset-seq" id="cntA">#1</span></div>
+              <div class="preset-sub">Legal contract review</div>
+            </button>
+            <button class="preset-btn" onclick="sendPrefix('B')">
+              <div class="preset-top"><span>Prefix B</span><span class="mono preset-seq" id="cntB">#1</span></div>
+              <div class="preset-sub">Go concurrency review</div>
+            </button>
+            <button class="preset-btn" onclick="sendPrefix('C')">
+              <div class="preset-top"><span>Prefix C</span><span class="mono preset-seq" id="cntC">#1</span></div>
+              <div class="preset-sub">SQL query planner</div>
+            </button>
+            <button class="preset-btn" onclick="sendPrefix('D')">
+              <div class="preset-top"><span>Prefix D</span><span class="mono preset-seq" id="cntD">#1</span></div>
+              <div class="preset-sub">SecOps threat triage</div>
+            </button>
+            <button class="preset-btn" onclick="sendCold()">
+              <div class="preset-top"><span>Cold Unique</span><span class="mono preset-seq" id="cntCold">#1</span></div>
+              <div class="preset-sub">0% prefix overlap</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="preset-group">
+          <div class="group-label">Concurrency &amp; Scaling Scenarios</div>
+          <div class="preset-grid scenarios">
+            <button class="preset-btn scenario" onclick="sendBurst()">
+              <div class="preset-top">
+                <span>Skewed Burst ×20</span>
+                <span class="mono preset-seq">10A · 6B · 4C</span>
+              </div>
+              <div class="preset-sub">Tests cache affinity across multiple prefixes</div>
+            </button>
+            <button class="preset-btn scenario" onclick="sendHotSpot()">
+              <div class="preset-top">
+                <span>Hot-Spot Flood ×16</span>
+                <span class="mono preset-seq">16× Prefix A</span>
+              </div>
+              <div class="preset-sub">Triggers load-skew spillover — compare 2 vs 4 workers</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stream-console">
+        <span class="stream-prompt mono">&gt;</span>
+        <div class="stream-tokens mono" id="streamTokens">Select any preset above to stream tokens from a worker.</div>
+        <div class="stream-meta mono tabular" id="streamMeta"></div>
+      </div>
+    </section>
+
+    <!-- Worker Cluster -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title-group">
+          <h2 class="panel-title">Workers <span class="count-badge tabular" id="workerCount">0</span></h2>
+          <span class="panel-desc tabular" id="clusterCapacityMeta">0 inflight · 0 cached endpoints</span>
+        </div>
+        <div class="panel-actions">
+          <button class="btn sm" id="removeLastBtn" onclick="removeLastWorker()">− Remove Worker</button>
+          <button class="btn sm emphasis" onclick="addWorker()">+ Add Worker</button>
+        </div>
+      </div>
+
+      <div class="cluster-notice hidden" id="clusterNotice"></div>
+      <div class="workers-grid" id="workersGrid"></div>
+    </section>
+
+    <!-- Main Split: Radix Tree + Telemetry Tables -->
+    <div class="split">
+      <!-- Radix Tree Visualizer -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title-group">
+            <h2 class="panel-title">Compressed Radix Tree</h2>
+            <span class="panel-desc mono tabular">
+              <strong id="radixEntries">0</strong>/<span id="radixMax">10000</span> entries · <strong id="radixNodes">1</strong> nodes
+            </span>
+          </div>
+          <div class="panel-actions">
+            <button class="btn ghost sm" onclick="clearPrefixTree()">Clear Tree</button>
+          </div>
+        </div>
+
+        <div class="radix-canvas" id="radixWrap">
+          <div class="radix-empty">Empty tree. Click Prefix A twice to see an edge split on the shared 4 KB prefix.</div>
+        </div>
+
+        <div class="radix-inspector hidden" id="radixInspector">
+          <div class="inspector-head">
+            <div class="inspector-title-row">
+              <strong id="inspTitle">Node Details</strong>
+              <span class="mono inspector-meta tabular" id="inspMeta"></span>
+            </div>
+            <button class="btn ghost sm" onclick="closeRadixInspector()" aria-label="Close inspector">✕</button>
+          </div>
+          <div class="inspector-workers" id="inspWorkers"></div>
+          <pre class="inspector-content mono" id="inspContent"></pre>
+        </div>
+
+        <div class="radix-legend">
+          <span>Click any node to inspect edge bytes</span>
+          <span>·</span>
+          <span>Solid = endpoint</span>
+          <span>·</span>
+          <span>Dashed = split shared prefix</span>
+        </div>
+      </section>
+
+      <!-- Right Column: Strategy Scorecard + Recent Feed -->
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Strategy Comparison</h2>
+            <button class="btn ghost sm" onclick="resetStats()">Clear Stats</button>
+          </div>
+          <div class="table-wrap">
+            <table class="scorecard-table">
+              <colgroup>
+                <col class="col-sc-strat" />
+                <col class="col-sc-num" />
+                <col class="col-sc-num" />
+                <col class="col-sc-num" />
+                <col class="col-sc-num" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Strategy</th>
+                  <th class="num">Reqs</th>
+                  <th class="num">Avg TTFT</th>
+                  <th class="num">Avg Match</th>
+                  <th class="num">Retries</th>
+                </tr>
+              </thead>
+              <tbody id="scorecardBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Recent Requests</h2>
+            <span class="latency-key">
+              <span><i class="swatch good"></i>&lt;60ms</span>
+              <span><i class="swatch warn"></i>60–249ms</span>
+              <span><i class="swatch bad"></i>&ge;250ms</span>
+            </span>
+          </div>
+          <div class="table-wrap" id="eventsWrap">
+            <table class="events-table">
+              <colgroup>
+                <col class="col-prompt" />
+                <col class="col-strat" />
+                <col class="col-worker" />
+                <col class="col-match" />
+                <col class="col-ttft" />
+                <col class="col-status" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Prompt</th>
+                  <th>Strategy</th>
+                  <th>Worker</th>
+                  <th class="num">Match</th>
+                  <th>TTFT</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="eventsBody"></tbody>
+            </table>
+          </div>
+          <div class="events-footer hidden" id="eventsFooter">
+            <span class="events-count mono tabular" id="eventsCountLabel"></span>
+            <button class="btn ghost xs" id="eventsToggleBtn" onclick="toggleEventsExpanded()">Show all</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/ui/render.js"></script>
+  <script src="/ui/radix.js"></script>
+  <script src="/ui/app.js"></script>
+</body>
+</html>

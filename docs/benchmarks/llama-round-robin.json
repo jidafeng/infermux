@@ -1,0 +1,21 @@
+{
+  "strategy": "round-robin",
+  "requests": 40,
+  "concurrency": 2,
+  "tenants": 2,
+  "seed": 42,
+  "duration_sec": 5.320760209,
+  "throughput_rps": 7.51772273675113,
+  "ttft_p50_ms": 39.014,
+  "ttft_p95_ms": 393.839,
+  "ttft_p99_ms": 829.53,
+  "tpot_p50_ms": 9.24875,
+  "tpot_p95_ms": 10.935,
+  "mean_prefix_match_ratio": 0,
+  "worker_cache_hit_pct": 0,
+  "success_count": 40,
+  "success_rate_pct": 100,
+  "shed_503_count": 0,
+  "error_count": 0,
+  "chaos_triggered": false
+}

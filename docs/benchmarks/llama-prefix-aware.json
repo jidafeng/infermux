@@ -1,0 +1,21 @@
+{
+  "strategy": "prefix-aware",
+  "requests": 40,
+  "concurrency": 2,
+  "tenants": 2,
+  "seed": 42,
+  "duration_sec": 4.947975666,
+  "throughput_rps": 8.084114130726205,
+  "ttft_p50_ms": 43.162,
+  "ttft_p95_ms": 384.437,
+  "ttft_p99_ms": 484.52,
+  "tpot_p50_ms": 9.95325,
+  "tpot_p95_ms": 10.6875,
+  "mean_prefix_match_ratio": 0.9127499999999996,
+  "worker_cache_hit_pct": 0,
+  "success_count": 40,
+  "success_rate_pct": 100,
+  "shed_503_count": 0,
+  "error_count": 0,
+  "chaos_triggered": false
+}

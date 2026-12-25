@@ -1,0 +1,21 @@
+{
+  "strategy": "least-loaded",
+  "requests": 600,
+  "concurrency": 24,
+  "tenants": 12,
+  "seed": 42,
+  "duration_sec": 24.828544709,
+  "throughput_rps": 24.16573371626201,
+  "ttft_p50_ms": 743.356,
+  "ttft_p95_ms": 1426.672,
+  "ttft_p99_ms": 1571.584,
+  "tpot_p50_ms": 12.761666666666667,
+  "tpot_p95_ms": 13.025,
+  "mean_prefix_match_ratio": 0,
+  "worker_cache_hit_pct": 53.13540071828484,
+  "success_count": 600,
+  "success_rate_pct": 100,
+  "shed_503_count": 0,
+  "error_count": 0,
+  "chaos_triggered": false
+}

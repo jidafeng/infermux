@@ -1,0 +1,21 @@
+{
+  "strategy": "open-loop (off)",
+  "requests": 400,
+  "concurrency": 12,
+  "tenants": 12,
+  "seed": 42,
+  "duration_sec": 15.787387208,
+  "throughput_rps": 25.336681410924445,
+  "ttft_p50_ms": 121.134,
+  "ttft_p95_ms": 745.265,
+  "ttft_p99_ms": 862.025,
+  "tpot_p50_ms": 12.717454545454546,
+  "tpot_p95_ms": 13.01209090909091,
+  "mean_prefix_match_ratio": 0.9326500000000046,
+  "worker_cache_hit_pct": 54.039489294417855,
+  "success_count": 400,
+  "success_rate_pct": 100,
+  "shed_503_count": 0,
+  "error_count": 0,
+  "chaos_triggered": true
+}

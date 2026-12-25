@@ -1,0 +1,21 @@
+{
+  "strategy": "closed-loop (blackbox TTFT)",
+  "requests": 400,
+  "concurrency": 12,
+  "tenants": 12,
+  "seed": 42,
+  "duration_sec": 14.510804625,
+  "throughput_rps": 27.56566643526151,
+  "ttft_p50_ms": 82.711,
+  "ttft_p95_ms": 745.595,
+  "ttft_p99_ms": 1178.715,
+  "tpot_p50_ms": 12.733181818181817,
+  "tpot_p95_ms": 12.983090909090908,
+  "mean_prefix_match_ratio": 0.9205250000000049,
+  "worker_cache_hit_pct": 63.239369823093185,
+  "success_count": 400,
+  "success_rate_pct": 100,
+  "shed_503_count": 0,
+  "error_count": 0,
+  "chaos_triggered": true
+}
